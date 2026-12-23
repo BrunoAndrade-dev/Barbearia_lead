@@ -1,0 +1,58 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { BARBAS, CORTES } from '@/lib/cortes';
+import { MARCA } from '@/lib/marca';
+import { Palco, TRECHO } from '@/lib/palco';
+import { BotaoAgendar, useReserva } from './Reserva';
+
+export function Abertura() {
+  const palco = useRef<HTMLDivElement>(null), bg = useRef<HTMLCanvasElement>(null), char = useRef<HTMLCanvasElement>(null);
+  const fg = useRef<HTMLCanvasElement>(null), texto = useRef<HTMLDivElement>(null), motor = useRef<Palco | null>(null);
+  const [corte, setCorte] = useState(0), [barba, setBarba] = useState(0);
+  const { reservar } = useReserva();
+
+  useEffect(() => {
+    const p = new Palco({ palco: palco.current!, bg: bg.current!, char: char.current!, fg: fg.current!, texto: texto.current! }, setCorte);
+    motor.current = p;
+    return () => p.destruir();
+  }, []);
+
+  const ehBarba = corte === CORTES.length - 1, agora = ehBarba ? BARBAS[barba] : CORTES[corte];
+  const ir = (i: number) => window.scrollTo({ top: i * TRECHO * palco.current!.clientHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
+  return (
+    <section className="abre" aria-label="Cortes">
+      <div className="palco" ref={palco}>
+        <canvas className="tela" ref={bg} aria-hidden="true" />
+        <div className="palavras" aria-hidden="true">
+          {CORTES.map((c, i) => <div key={c.nome} data-word style={{ fontSize: c.tamanho, color: c.escura, opacity: i ? 0 : 1 }}>{c.palavra}</div>)}
+        </div>
+        <canvas className="homem" ref={char} role="img" aria-label={`Personagem mostrando: ${agora.titulo}`} />
+        <canvas className="tela" ref={fg} aria-hidden="true" />
+        <header className="topo">
+          <div className="marca">{MARCA.linhas[0]}<br />{MARCA.linhas[1]}</div>
+          <nav aria-label="Principal"><a href="#servicos">Serviços</a><BotaoAgendar>Agendar</BotaoAgendar></nav>
+        </header>
+        <div className="dock">
+          <div className="card">
+            <div ref={texto}>
+              <h1>{agora.titulo}</h1>
+              <p>{agora.texto}</p>
+              <div className="acoes">
+                {ehBarba && (
+                  <div className="troca" role="group" aria-label="Tipo de barba">
+                    {BARBAS.map((b, i) => <button key={b.nome} type="button" aria-pressed={i === barba} onClick={() => { setBarba(i); motor.current?.trocarBarba(i); }}>{b.nome}</button>)}
+                  </div>
+                )}
+                <button type="button" className="liq bt cor" onClick={() => reservar(agora.servico)}>{ehBarba ? 'Quero essa' : 'Quero esse corte'}</button>
+              </div>
+            </div>
+          </div>
+          <div className="cores" role="group" aria-label="Escolher corte">
+            {CORTES.map((c, i) => <button key={c.nome} type="button" aria-label={c.nome} aria-pressed={i === corte} style={{ background: c.cor }} onClick={() => ir(i)}>{i === corte ? c.nome : ''}</button>)}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
