@@ -1,7 +1,9 @@
 import { CORTES, FOTOS } from './cortes';
+import { Passos } from './passos';
 
 const ULTIMO = CORTES.length - 1;
 export const TRECHO = 1.1; // alturas de tela por corte
+const TOPO = 68; // faixa do topo no celular, igual a --topo no CSS
 const FRAG = `precision highp float;varying vec2 v;uniform sampler2D t;uniform float yaw,pitch,blur;
 float b(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return max(0.,1.-dot(q,q));}
 float z(vec2 p){float h=.150*sqrt(b(p,vec2(.499,.375),vec2(.185,.285))+.02);h+=.036*b(p,vec2(.499,.435),vec2(.050,.075));h+=.012*b(p,vec2(.499,.515),vec2(.10,.06));
@@ -19,22 +21,23 @@ export class Palco {
   private img: (WebGLTexture | null)[] = []; private set: string[] = []; private bits: Fio[] = [];
   private gl: WebGLRenderingContext | null = null; private u: Record<string, WebGLUniformLocation | null> = {};
   private flat = false; private fim = false; private bgNow = 'inicial'; private last: string | null = null;
-  private t0 = 0; private raf = 0; private mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private passos: Passos; private t0 = 0; private raf = 0; private mq = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor(private el: Elementos, private aoTrocar: (corte: number) => void) {
+  constructor(private el: Elementos, private aoTrocar: (corte: number) => void, aoPronto: () => void) {
+    this.passos = new Passos(el.palco, ULTIMO, TRECHO);
     const set = FOTOS.map((f) => `/img/${f}${window.innerWidth < 700 ? '-m' : ''}.webp`);
     this.set = set; this.initGL();
     const load = async (i: number): Promise<void> => {
       if (i >= set.length || this.fim) return;
       const m = new Image();
-      if (!await new Promise<boolean>((ok) => { m.onload = () => ok(true); m.onerror = () => ok(false); m.src = set[i]; })) { load(i + 1); return; }
+      if (!await new Promise<boolean>((ok) => { m.onload = () => ok(true); m.onerror = () => ok(false); m.src = set[i]; })) { if (!i) aoPronto(); load(i + 1); return; }
       if (this.gl && !this.flat) {
         try { this.img[i] = this.tex(m); } catch (e) {
           try { this.img[i] = this.tex(await createImageBitmap(await (await fetch(set[i])).blob())); } catch (e2) { this.flat = true; }
         }
       }
       if (!this.gl || this.flat) this.img[i] = null;
-      this.last = null; load(i + 1);
+      this.last = null; if (!i) requestAnimationFrame(aoPronto); load(i + 1);
     };
     load(0);
     this.bits = Array.from({ length: window.innerWidth < 700 ? 60 : 120 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .9, a: Math.random() * 6.3, s: Math.random() - .5 }));
@@ -43,7 +46,8 @@ export class Palco {
     this.raf = requestAnimationFrame(loop);
   }
 
-  destruir() { this.fim = true; cancelAnimationFrame(this.raf); }
+  destruir() { this.fim = true; this.passos.destruir(); cancelAnimationFrame(this.raf); }
+  ir(corte: number) { this.passos.ir(corte); }
   trocarBarba(i: number) { if (i !== this.barbaAlvo) { this.barbaAlvo = i; this.swap = performance.now(); } }
 
   private initGL() {
@@ -98,7 +102,8 @@ export class Palco {
     // fundo
     const [w, h, r] = this.fit(bg), b = bg.getContext('2d')!;
     b.fillStyle = '#fff'; b.fillRect(0, 0, w, h);
-    const tall = w < h, R = tall ? w * .47 : Math.min(w * .36, h * .47), cy = h * (tall ? .36 : .47), tt = still ? 0 : t;
+    const tall = w < h, baixo = !tall && vh < 560 ? 56 * r : 0, R = tall ? w * .47 : Math.min(w * .36, (h - baixo) * .47);
+    const cy = tall ? Math.max(h * .36, TOPO * r + R * 1.06) : baixo ? baixo + R * 1.06 : h * .47, tt = still ? 0 : t;
     b.beginPath();
     for (let n = 0; n < 90; n++) {
       const a = n / 90 * Math.PI * 2, m = R * (1 + .06 * Math.sin(a * 3 + this.P * 2.6 + tt / 2600) + .05 * Math.sin(a * 2 - this.P * 3.4 + tt / 3400));

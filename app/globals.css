@@ -12,8 +12,15 @@ a{color:#17191b}a:hover{color:#4d6b00}
 .sA{background-image:url(/img/fade.webp)}.sB{background-image:url(/img/depois.webp)}
 input::placeholder{color:#6b7073}
 @media (prefers-reduced-motion:reduce){.liq,.liq::before{transition:none}}
-:root{--ch:min(108vh,156vw);--up:clamp(0px,(760px - 100vw)*.62,230px);--uw:clamp(0px,(760px - 100vw)*.82,306px)}
-@media (min-width:600px) and (max-width:1180px) and (orientation:portrait){:root{--ch:min(90vh,120vw);--up:240px;--uw:300px}}
+/* --ch altura do personagem, --up quanto ele sobe, --pal centro da palavra gigante, --alto altura da abertura */
+:root{--alto:max(100svh,560px);--ch:min(108vh,156vw);--pal:calc(var(--ch)*.62 + var(--uw));--up:clamp(0px,(760px - 100vw)*.62,230px);--uw:clamp(0px,(760px - 100vw)*.82,306px)}
+@media (min-width:600px) and (max-width:1180px) and (orientation:portrait){:root{--largo:120vw;--up:240px}}
+/* Celular e tablet em pé: topo em faixa própria, e o personagem cresce só até caber abaixo dela (o cabelo começa a 11% da foto) */
+@media (max-width:759px),(max-width:1180px) and (orientation:portrait){
+  :root{--topo:68px;--ch:min(var(--largo,156vw),(var(--alto) - var(--up) - var(--topo) - 22px)/.792);--pal:calc(var(--up) + var(--ch)*.792 - 7vw)}
+  .palco .topo{height:var(--topo);box-sizing:border-box;padding-block:0;background:#fff;z-index:1}
+  .palco .topo .bt{min-height:44px}
+}
 .dock{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;padding:0 clamp(20px,4vw,56px) clamp(20px,4vh,40px)}
 .card{flex:0 1 380px;box-sizing:border-box;min-width:0;padding:26px 28px 28px;border-radius:32px 32px 90px 32px;background:#fff}
 @media (min-width:760px) and (max-width:1180px) and (orientation:landscape){.dock{flex-direction:column;align-items:flex-start;justify-content:flex-end}.card{flex:none;width:340px}}
@@ -33,10 +40,15 @@ input::placeholder{color:#6b7073}
 .meio{max-width:1240px;margin:0 auto}.lado{display:flex;flex-wrap:wrap}
 
 /* Abertura */
-.abre{height:460vh;position:relative}
-.palco{position:sticky;top:0;height:100vh;min-height:560px;overflow:hidden}
+/* Fade-in: espera a primeira foto (classe pronta) ou, no máximo, 2,5s. */
+.entrada{animation:surgir 1.2s ease-out 2.5s both}.entrada.pronta{animation:surgir-pronta 1.2s ease-out both}
+@keyframes surgir{from{opacity:0}}@keyframes surgir-pronta{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.entrada,.entrada.pronta{animation:none}}
+/* 3 trechos de 1,1 tela + 1 tela: depois do último corte a página segue direto */
+.abre{height:calc(var(--alto)*4.3);position:relative}
+.palco{position:sticky;top:0;height:var(--alto);overflow:hidden}
 .tela{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.palavras{position:absolute;left:0;right:0;height:56vh;bottom:calc(var(--ch)*.62 + var(--uw) - 28vh)}
+.palavras{position:absolute;left:0;right:0;height:56vh;bottom:calc(var(--pal) - 28vh)}
 .palavras>div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:900;font-stretch:125%;line-height:1;letter-spacing:-.03em}
 .homem{position:absolute;left:50%;bottom:calc(var(--ch)*-.1 + var(--up));height:var(--ch);aspect-ratio:1;transform:translateX(-50%);background:url(/img/fade.webp) center/100% 100% no-repeat}
 @media (max-width:699px){.homem{background-image:url(/img/fade-m.webp)}}
@@ -49,10 +61,35 @@ input::placeholder{color:#6b7073}
 .troca{display:flex;gap:4px;padding:4px;border-radius:999px;background:#ecedea}
 .troca button{min-height:46px;padding:0 14px;border:0;border-radius:999px;background:transparent;font-weight:800;cursor:pointer;transition:background .35s,color .35s}
 .troca button[aria-pressed=true]{background:#17191b;color:#fff}
+.passar{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.convite{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:#17191b;font-size:16px;font-weight:700;white-space:nowrap;cursor:pointer}
+.convite span{animation:surgir .5s ease-out}.convite svg{flex:none;animation:descer 1.8s ease-in-out infinite}
+@keyframes descer{0%,60%,100%{transform:none}30%{transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.convite span,.convite svg{animation:none}}
+@media (max-width:759px),(max-width:1180px) and (orientation:portrait){.passar{flex:1 1 100%;align-items:flex-start;gap:4px}.convite{align-self:center;padding:0 12px}.dock{padding-bottom:8px}}
 .cores{display:flex;gap:6px;padding:6px;border-radius:999px;background:#17191b}
 .cores button{width:46px;height:46px;border:0;border-radius:999px;padding:0;overflow:hidden;white-space:nowrap;cursor:pointer;color:#17191b;font-size:15px;font-weight:800;transition:width .5s cubic-bezier(.3,1.4,.5,1)}
 .cores button[aria-pressed=true]{width:104px}
 .cores :focus-visible{outline-color:#fff;outline-offset:-5px}
+/* Telas estreitas: o topo inteiro cabe numa linha. Telas baixas: cartão compacto para não cobrir o rosto */
+@media (max-width:389px){
+  .convite{font-size:15px;padding:0 8px}.topo{gap:8px}.topo .marca{font-size:16px}.topo nav{font-size:15px;gap:4px}.topo a{padding:12px 6px}.palco .topo .bt{padding:0 16px}
+}
+@media (max-width:759px) and (max-height:740px){
+  .dock{padding:16px 20px 4px;gap:10px}.passar{gap:0}.card p{margin-bottom:12px}.card h1{margin-bottom:6px}
+  .acoes{gap:8px}.acoes .bt{min-height:48px;padding:0 18px}.troca{padding:2px}.troca button{min-height:44px;padding:0 11px}
+}
+@media (max-width:759px) and (max-height:600px){.card p{display:none}.card h1{font-size:22px;margin-bottom:12px}.acoes{font-size:15px}.acoes .bt{padding:0 14px}.troca button{padding:0 9px}}
+/* Celular deitado: tudo cabe na altura da tela, com o cartão ao lado do personagem */
+@media (max-height:559px) and (orientation:landscape){
+  :root{--alto:max(100svh,320px);--topo:56px;--up:0px;--ch:calc((var(--alto) - var(--topo) - 14px)/.792);--pal:calc(var(--alto) - var(--topo) - 21vh)}
+  .palco .topo{height:var(--topo);box-sizing:border-box;padding-block:0;background:#fff;z-index:1}.palco .topo .bt{min-height:44px}
+  .dock{flex-flow:row nowrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 20px 14px;border-radius:0;background:none}
+  .card{flex:0 0 auto;width:min(236px,34vw);padding:16px;border-radius:24px}.card h1{font-size:20px;margin-bottom:10px}.card p{display:none}
+  .acoes{gap:8px;font-size:15px}.acoes .bt{min-height:44px;padding:0 16px}.troca{padding:2px}.troca button{min-height:44px;padding:0 10px}
+  .passar{flex:0 0 auto;align-items:flex-end;gap:8px}.convite{align-self:auto;padding:0 14px;font-size:15px;min-height:44px}
+  .cores{gap:4px;padding:4px}.cores button{width:44px;height:44px}.cores button[aria-pressed=true]{width:86px}
+}
 
 /* Antes e depois */
 .comp{position:relative;width:100%;max-width:620px;margin:0 auto;aspect-ratio:600/640;border-radius:40px 40px 120px 40px;overflow:hidden;background:#d9dbd7}

@@ -13,8 +13,9 @@ export default async function Pagina() {
   const { servicos, abertos, ajustes: a } = await carregarSite();
   return (
     <ReservaProvider inicial={servicos[0]?.slug ?? ''}>
+      <div className="entrada">
       <Abertura />
-      <section className="sec">
+      <section className="sec" id="quem">
         <div className="meio lado" style={{ gap: '36px 56px', alignItems: 'flex-end' }}>
           <div style={{ flex: '1 1 300px' }}>
             <h2 className="t1 t0" style={{ marginBottom: 22 }}>Quem corta é o {MARCA.profissional}</h2>
@@ -58,6 +59,7 @@ export default async function Pagina() {
           <Link href="/admin" prefetch={false} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>Área do barbeiro</Link>
         </div>
       </footer>
+      </div>
     </ReservaProvider>
   );
 }
